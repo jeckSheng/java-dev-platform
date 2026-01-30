@@ -1,0 +1,68 @@
+services:
+  # ===== JDK 交互环境 (用于进入 bash 开发) =====
+  jdk8: &jdk_template
+    image: eclipse-temurin:8-jdk
+    volumes: &vols
+      - ~/workspace:/workspace # 挂载当前目录到容器
+      - ./.m2:/root/.m2 # Maven 本地仓库持久化
+      - ./.gradle:/root/.gradle # Gradle 本地仓库持久化
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    networks:
+      - dev-net
+    profiles: ["jdk8"]
+    environment:
+      - TZ=Asia/Shanghai
+
+  jdk17:
+    <<: *jdk_template
+    image: eclipse-temurin:17-jdk
+    profiles: ["jdk17"]
+
+  jdk21:
+    <<: *jdk_template
+    image: eclipse-temurin:21-jdk
+    profiles: ["jdk21"]
+
+  # ===== 自动化构建工具 =====
+  maven:
+    <<: *jdk_template
+    image: maven:3.9-eclipse-temurin-17
+    container_name: java-maven
+    profiles: ["tool"]
+
+  # ===== 基础中间件 =====
+  postgres:
+    image: postgres:15
+    container_name: dev-postgres
+    environment:
+      - POSTGRES_PASSWORD=postgres123
+      - POSTGRES_DB=dev_db
+      - POSTGRES_USER=dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgsql-data:/var/lib/postgresql/data
+    networks:
+      - dev-net
+    profiles: ["db"]
+
+  redis:
+    image: redis:7-alpine
+    container_name: dev-redis
+    ports:
+      - "6389:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - dev-net
+    profiles: ["db"]
+
+networks:
+  dev-net:
+    driver: bridge
+
+volumes:
+  pgsql-data:
+  redis-data:
